@@ -61,7 +61,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,webp,woff,woff2}'],
-        globIgnores: ['**/Mandir*.jpg', '**/d2*.png', '**/d3*.png', '**/yatraExcel*.js'], // Excel export: admin-only, loaded on demand
+        globIgnores: ['**/Mandir*.jpg', '**/d2*.png', '**/d3*.png', '**/yatraExcel*.js', '**/jy-*'], // Excel export (admin-only) and Jaipur Yatra photos load on demand
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
