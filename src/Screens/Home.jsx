@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Hero from "../components/Hero";
+import JaipurYatraPromo from "../components/JaipurYatraPromo";
 import TempleIntro from "../components/TempleIntro";
 import Founder from "../components/Founder";
 import RecentVideos from "../components/RecentVideos";
@@ -133,6 +134,7 @@ function Home() {
   return (
     <main>
       <Hero />
+      <JaipurYatraPromo />
       <ServicesStrip />
       <TempleIntro />
       <TempleTimings />
