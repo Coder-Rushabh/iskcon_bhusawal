@@ -20,6 +20,8 @@ const DEFAULT_PRICING = { title: "Jaipur Yatra", priceAdult: 8500, priceChild: 7
 const MAX_PEOPLE = 10;
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
+// Bump this (and the "Last updated" date on both policy pages) whenever the Privacy Policy or Terms change.
+const POLICY_VERSION = "2026-12-11";
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -116,6 +118,10 @@ async function currentCounsellor(event) {
 
 async function signup(body) {
   const mobile = cleanMobile(body.mobile);
+  if (body.acceptedTerms !== true) {
+    throw new HttpError(400, "Please accept the Privacy Policy and Terms and Conditions to create an account.");
+  }
+  const now = new Date().toISOString();
   const user = {
     pk: `USER#${mobile}`,
     sk: "PROFILE",
@@ -124,7 +130,10 @@ async function signup(body) {
     city: cleanText(body.city || "Bhusawal", "city", { max: 60 }),
     role: ADMIN_MOBILES.has(mobile) ? "counsellor" : "counselee",
     passwordHash: hashPassword(cleanPassword(body.password)),
-    createdAt: new Date().toISOString(),
+    // Proof of consent: when the user accepted, and which version of the policies they saw.
+    termsAcceptedAt: now,
+    termsVersion: POLICY_VERSION,
+    createdAt: now,
   };
   try {
     await db.send(new PutCommand({ TableName: TABLE, Item: user, ConditionExpression: "attribute_not_exists(pk)" }));

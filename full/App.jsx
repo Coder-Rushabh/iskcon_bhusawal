@@ -34,6 +34,5 @@ function App() {
     );
 }
 
-// AIzaSyARwxR9sgcK42llVP6S3ggf54opOqOl6H0
 
 export default App;

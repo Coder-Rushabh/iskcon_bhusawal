@@ -17,6 +17,8 @@ export default async function handler(req, res) {
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
     .digest("hex");
 
-  const verified = expectedSignature === razorpay_signature;
+  const expected = Buffer.from(expectedSignature);
+  const given = Buffer.from(String(razorpay_signature));
+  const verified = expected.length === given.length && crypto.timingSafeEqual(expected, given);
   res.status(verified ? 200 : 400).json({ verified });
 }

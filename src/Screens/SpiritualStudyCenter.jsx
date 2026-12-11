@@ -32,7 +32,7 @@ const SCHEDULE = [
 const CONTACT = {
   address: "Sri Sri Radha Murlidhar Mandir, Near Roop Darshan Photo Studio, Ram Mandir Ward, Bhusawal, Maharashtra 425201",
   phones: ["+91-77670-43798", "+91-90112-19587"],
-  email: "iskcon.bhusawal@gmail.com",
+  email: "infoiskcon.bhusawal@gmail.com",
 };
 
 function SpiritualStudyCenter() {

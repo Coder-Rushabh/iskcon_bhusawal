@@ -3,7 +3,7 @@ import { Btn, ErrorText, Field, inputClass } from "./ui";
 
 export default function AuthForm({ session, title = "Log in to register", subtitle }) {
   const [mode, setMode] = useState("signup"); // signup | login
-  const [form, setForm] = useState({ name: "", mobile: "", password: "", city: "Bhusawal" });
+  const [form, setForm] = useState({ name: "", mobile: "", password: "", city: "Bhusawal", acceptedTerms: false });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -11,6 +11,10 @@ export default function AuthForm({ session, title = "Log in to register", subtit
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+    if (mode === "signup" && !form.acceptedTerms) {
+      setError("Please accept the Privacy Policy and Terms and Conditions to create an account.");
+      return;
+    }
     setBusy(true);
     try {
       if (mode === "signup") await session.signup(form);
@@ -81,6 +85,28 @@ export default function AuthForm({ session, title = "Log in to register", subtit
           <Field label="City">
             <input className={inputClass} value={form.city} onChange={set("city")} autoComplete="address-level2" />
           </Field>
+        )}
+        {mode === "signup" && (
+          <label className="flex items-start gap-3 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A1E1E]"
+              checked={form.acceptedTerms}
+              onChange={(e) => setForm((f) => ({ ...f, acceptedTerms: e.target.checked }))}
+              required
+            />
+            <span>
+              I am 18 or older (or my parent or guardian is registering for me), and I agree to the{" "}
+              <a href="/privacy-policy" target="_blank" rel="noopener" className="text-[#7A1E1E] underline">
+                Privacy Policy
+              </a>{" "}
+              and{" "}
+              <a href="/terms-n-conditions" target="_blank" rel="noopener" className="text-[#7A1E1E] underline">
+                Terms and Conditions
+              </a>
+              .
+            </span>
+          </label>
         )}
         <ErrorText>{error}</ErrorText>
         <Btn type="submit" disabled={busy} className="w-full py-3">
