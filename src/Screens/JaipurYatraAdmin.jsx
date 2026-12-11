@@ -21,34 +21,6 @@ const waUrl = (mobile, text) =>
     ? `https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`
     : `https://web.whatsapp.com/send?phone=91${mobile}&text=${encodeURIComponent(text)}`;
 
-function downloadCsv(bookings, counsellorName) {
-  const rows = [["Booked by", "Mobile", "Person", "Age", "Gender", "Price", "Booking total", "Payment", "UTR", "Counsellor", "Status", "Note"]];
-  for (const b of bookings) {
-    for (const p of b.people) {
-      rows.push([
-        b.user?.name || "",
-        b.mobile,
-        p.name,
-        p.age,
-        p.gender,
-        p.price,
-        b.amount,
-        b.paymentMode,
-        b.utr || "",
-        counsellorName(b.counsellor),
-        b.status,
-        b.note || "",
-      ]);
-    }
-  }
-  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `${YATRA_ID}-bookings.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
 function VerifyDialog({ booking, title, onCancel, onDone, call }) {
   const [amount, setAmount] = useState(String(booking.amount));
   const [notify, setNotify] = useState(true);
@@ -108,6 +80,7 @@ function Bookings({ data, reload, call, user, title }) {
   const [verifying, setVerifying] = useState(null);
   const [flash, setFlash] = useState(null); // { mobile, notifications }
   const [busyMobile, setBusyMobile] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   const counsellors = useMemo(() => new Map(data.users.filter((u) => u.role === "counsellor").map((u) => [u.mobile, u.name])), [data.users]);
   const counsellorName = (m) => (m ? counsellors.get(m) || m : "");
@@ -131,6 +104,24 @@ function Bookings({ data, reload, call, user, title }) {
     },
     { people: 0, verified: 0, received: 0, pendingAmount: 0 }
   );
+
+  // Always exports every booking, whatever filters are on screen.
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const { downloadYatraExcel } = await import("../lib/yatraExcel");
+      await downloadYatraExcel({
+        bookings: data.bookings,
+        counsellorName,
+        title,
+        fileName: `${title.replace(/\s+/g, "-")}-devotees-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      });
+    } catch (err) {
+      window.alert(`Could not create the Excel file: ${err.message}`);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const unverify = async (b) => {
     if (!window.confirm(`Mark ${b.user?.name || b.mobile}'s payment as NOT received?`)) return;
@@ -181,8 +172,8 @@ function Bookings({ data, reload, call, user, title }) {
           <Btn variant="ghost" className="text-sm" onClick={reload}>
             Refresh
           </Btn>
-          <Btn variant="outline" className="text-sm" onClick={() => downloadCsv(list, counsellorName)} disabled={!list.length}>
-            Download CSV
+          <Btn variant="outline" className="text-sm" onClick={exportExcel} disabled={!data.bookings.length || exporting}>
+            {exporting ? "Preparing…" : "Download Excel (all)"}
           </Btn>
         </div>
       </div>
