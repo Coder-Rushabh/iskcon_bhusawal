@@ -13,7 +13,13 @@ function confirmationText(b, title) {
     b.people.length === 1 ? "person" : "people"
   }) is received and your seat is confirmed. - ISKCON Bhusawal`;
 }
-const waUrl = (mobile, text) => `https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`;
+// Phones open the WhatsApp app; computers go straight to the chat in WhatsApp Web
+// (wa.me would stop at a "Share on WhatsApp" landing page first).
+const isPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const waUrl = (mobile, text) =>
+  isPhone()
+    ? `https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`
+    : `https://web.whatsapp.com/send?phone=91${mobile}&text=${encodeURIComponent(text)}`;
 
 function downloadCsv(bookings, counsellorName) {
   const rows = [["Booked by", "Mobile", "Person", "Age", "Gender", "Price", "Booking total", "Payment", "UTR", "Counsellor", "Status", "Note"]];
@@ -236,7 +242,7 @@ function Bookings({ data, reload, call, user, title }) {
                     ))}
                     <a
                       href={waUrl(b.mobile, confirmationText(b, title))}
-                      target="_blank"
+                      target="whatsapp"
                       rel="noreferrer"
                       className={`ml-auto font-semibold hover:underline ${delivered ? "text-stone-500" : "text-[#14463F]"}`}
                     >
