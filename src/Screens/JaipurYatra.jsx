@@ -9,6 +9,9 @@ import BookingPanel from "../components/yatra/BookingPanel";
 import logo from "../assets/iskcon.png";
 import paymentQr from "../assets/iskcon-payment-qr.jpeg";
 
+// Promo video on the temple's YouTube channel: https://youtu.be/lYYjV15CVpM
+const YATRA_VIDEO_ID = "lYYjV15CVpM";
+
 // ── Rajasthani decoration, drawn as small inline SVGs ──
 const svg = (body, w, h) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${body}</svg>`)}")`;
 const PINK = "#D9826F"; // the Pink City
@@ -259,6 +262,26 @@ function JaipurYatra() {
               <span className="text-sm font-medium text-stone-700">{label}</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* ── Yatra video ── */}
+      <section className="px-4 pt-16" aria-label="Yatra video">
+        <div className="max-w-4xl mx-auto">
+          <Heading hindi="यात्रा झलक" kicker="Watch" title="A glimpse of the yatra" />
+          <div className="rounded-2xl p-1.5 shadow-xl" style={{ background: `linear-gradient(135deg, ${C.goldLight}, ${C.gold}, #9C7A2E)` }}>
+            <div className="relative w-full aspect-video overflow-hidden rounded-xl bg-black">
+              <iframe
+                className="absolute inset-0 h-full w-full"
+                src={`https://www.youtube-nocookie.com/embed/${YATRA_VIDEO_ID}?rel=0`}
+                title="Jaipur Yatra 2027 – A Divine Spiritual Journey | ISKCON Bhusawal"
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          </div>
         </div>
       </section>
 
