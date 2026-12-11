@@ -24,6 +24,8 @@ import SudamaSeva from './Screens/SudamaSeva';
 import Janmashtami from './Screens/Janmashtami';
 import Links from './Screens/Links';
 import Parivartan from './Screens/Parivartan';
+import JaipurYatra from './Screens/JaipurYatra';
+import JaipurYatraAdmin from './Screens/JaipurYatraAdmin';
 
 function App() {
     return (
@@ -52,6 +54,8 @@ function App() {
                     <Route path="/janmashtami" element={<Janmashtami />} />
                     <Route path="/links" element={<Links />} />
                     <Route path="/parivartan" element={<Parivartan />} />
+                    <Route path="/jaipur-yatra" element={<JaipurYatra />} />
+                    <Route path="/jaipur-yatra/admin" element={<JaipurYatraAdmin />} />
 
                     <Route path="*" element={<NotFound />} />
                 </Routes>
