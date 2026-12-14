@@ -79,6 +79,7 @@ export default function BookingPanel({ config, session }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!form.counsellor) return setError("Please choose your counsellor.");
     setError("");
     setBusy(true);
     try {
@@ -227,7 +228,9 @@ export default function BookingPanel({ config, session }) {
             value={form.counsellor}
             onChange={(e) => setForm((f) => ({ ...f, counsellor: e.target.value }))}
           >
-            <option value="">I don&apos;t have one / not sure</option>
+            <option value="" disabled hidden>
+              Select your counsellor
+            </option>
             {counsellors.map((c) => (
               <option key={c.mobile} value={c.mobile}>
                 {c.name}
