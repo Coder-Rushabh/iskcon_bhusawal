@@ -175,7 +175,7 @@ export function formatDate(iso, opts = { day: "numeric", month: "short" }) {
 
 // Title, description and share image for /jaipur-yatra. Used by the page itself and by vite.config.js,
 // which writes them into a static jaipur-yatra.html so WhatsApp / Facebook link previews (which don't run JS) see them.
-export const SITE_URL = "https://iskcon-bhusawal.vercel.app";
+export const SITE_URL = "https://iskconbhusawal.com";
 export function yatraMeta(y = DEFAULT_YATRA) {
   const year = formatDate(y.startDate, { year: "numeric" });
   const dates = `${formatDate(y.startDate)} – ${formatDate(y.endDate, { day: "numeric", month: "short", year: "numeric" })}`;
