@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { YATRA_ID, YATRA_PAYEE, formatINR, priceFor } from "../../data/jaipurYatra";
-import { fetchCounsellors } from "../../lib/yatraApi";
 import paymentQr from "../../assets/jaipur-yatra/jy-payment-qr.jpg";
 import { Btn, ErrorText, Field, inputClass } from "./ui";
 import PeopleEditor, { emptyPerson } from "./PeopleEditor";
@@ -36,7 +35,6 @@ function StatusBadge({ status }) {
 export default function BookingPanel({ config, session }) {
   const { user, call, logout } = session;
   const [booking, setBooking] = useState(undefined); // undefined = loading, null = none yet
-  const [counsellors, setCounsellors] = useState([]);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
@@ -49,9 +47,6 @@ export default function BookingPanel({ config, session }) {
         setBooking(null);
         setError(err.message);
       });
-    fetchCounsellors()
-      .then(({ counsellors }) => setCounsellors(counsellors))
-      .catch(() => {});
   }, [call]);
 
   const startEditing = () => {
@@ -79,7 +74,6 @@ export default function BookingPanel({ config, session }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.counsellor) return setError("Please choose your counsellor.");
     setError("");
     setBusy(true);
     try {
@@ -127,7 +121,6 @@ export default function BookingPanel({ config, session }) {
   }
 
   if (!editing && booking) {
-    const counsellor = counsellors.find((c) => c.mobile === booking.counsellor);
     const verified = booking.status === "verified";
     const link = upiLink(config, booking.amount, user.mobile);
     return (
@@ -159,10 +152,6 @@ export default function BookingPanel({ config, session }) {
             <dd className="font-semibold">
               {booking.paymentMode === "cash" ? "Cash to counsellor" : `UPI${booking.utr ? ` · Ref ${booking.utr}` : ""}`}
             </dd>
-          </div>
-          <div className="rounded-lg bg-[#FBF4E6] p-3">
-            <dt className="text-stone-500">Counsellor</dt>
-            <dd className="font-semibold">{counsellor?.name || (booking.counsellor ? booking.counsellor : "Not chosen")}</dd>
           </div>
         </dl>
 
@@ -222,22 +211,6 @@ export default function BookingPanel({ config, session }) {
       </div>
 
       <div className="mt-5 grid sm:grid-cols-2 gap-4">
-        <Field label="Your counsellor" hint="The devotee who guides you and will verify your payment.">
-          <select
-            className={inputClass}
-            value={form.counsellor}
-            onChange={(e) => setForm((f) => ({ ...f, counsellor: e.target.value }))}
-          >
-            <option value="" disabled hidden>
-              Select your counsellor
-            </option>
-            {counsellors.map((c) => (
-              <option key={c.mobile} value={c.mobile}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
         <Field label="How will you pay?">
           <div className="grid grid-cols-2 gap-2">
             {[
