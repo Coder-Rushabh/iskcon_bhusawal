@@ -2,6 +2,13 @@
 // from /jaipur-yatra/admin; once saved, the API copy replaces these defaults.
 export const YATRA_ID = "jaipur-2027";
 
+// Yatra payments go to this UPI QR (src/assets/jaipur-yatra/jy-payment-qr.jpg), not the temple's general one.
+export const YATRA_PAYEE = {
+  name: "Ashtasakhi Vrinda DD (Anjula Porika)",
+  mobile: "8919636547",
+  email: "anjulaporika@gmail.com",
+};
+
 export const DEFAULT_YATRA = {
   title: "Jaipur Yatra",
   tagline: "7 Days Spiritual Journey",
@@ -40,13 +47,15 @@ export const DEFAULT_YATRA = {
       text: "Sri Madan Mohan Ji, the worshipable deity of Srila Sanatana Goswami — completing darshan of Vrindavan's three presiding deities.",
     },
   ],
+  // A day's optional `train` is shown as a ticket on the itinerary: times are 24-hour, arriveDate only when it's the next day.
   itinerary: [
     {
       date: "2027-01-29",
-      title: "Departure from Bhusawal",
-      route: "Bhusawal → Chittorgarh",
-      highlights: ["Gather at the temple for kirtan and prayers", "Overnight journey towards Chittorgarh"],
-      stay: "On the journey",
+      title: "Departure by train",
+      route: "Washim → Chittaurgarh",
+      highlights: ["Board the train at Washim", "Kirtan on the overnight journey to Chittorgarh"],
+      train: { number: "17605", name: "KCG BGKT Express", from: "Washim", depart: "10:55", to: "Chittaurgarh", arrive: "10:40", arriveDate: "2027-01-30" },
+      stay: "On the train",
       meals: "Dinner prasadam",
     },
     {
@@ -67,10 +76,11 @@ export const DEFAULT_YATRA = {
     },
     {
       date: "2027-02-01",
-      title: "Shrinathji darshan, travel to Jaipur",
-      route: "Nathdwara → Jaipur",
-      highlights: ["Mangala darshan of Shrinathji", "Sri Navneet Priya Ji darshan", "Afternoon travel to Jaipur"],
-      stay: "Jaipur",
+      title: "Shrinathji darshan, night train to Jaipur",
+      route: "Nathdwara → Mavli Jn. → Jaipur",
+      highlights: ["Mangala darshan of Shrinathji", "Sri Navneet Priya Ji darshan", "Night train from Mavli Jn. to Jaipur"],
+      train: { number: "19666", name: "UDZ KURJ Express", from: "Mavli Jn.", depart: "22:32", to: "Jaipur Jn.", arrive: "05:40", arriveDate: "2027-02-02" },
+      stay: "On the train",
       meals: "Breakfast, lunch, dinner",
     },
     {
@@ -97,23 +107,24 @@ export const DEFAULT_YATRA = {
     {
       date: "2027-02-04",
       title: "Karauli — Sri Madan Mohan Ji",
-      route: "Jaipur → Karauli",
-      highlights: ["Darshan of Sri Madan Mohan Ji", "Begin the return journey"],
-      stay: "On the journey",
+      route: "Jaipur → Karauli → Jaipur",
+      highlights: ["Darshan of Sri Madan Mohan Ji", "Return to Jaipur"],
+      stay: "Jaipur",
       meals: "Breakfast, lunch, dinner",
     },
     {
       date: "2027-02-05",
       title: "Return journey",
-      route: "Karauli → Bhusawal",
-      highlights: ["Kirtan and sharing realisations on the way"],
-      stay: "On the journey",
+      route: "Jaipur → Burhanpur",
+      highlights: ["Board the train at Jaipur Jn.", "Kirtan and sharing realisations on the way"],
+      train: { number: "12719", name: "JP HYB SF Express", from: "Jaipur Jn.", depart: "15:30", to: "Burhanpur", arrive: "12:23", arriveDate: "2027-02-06" },
+      stay: "On the train",
       meals: "Breakfast, lunch, dinner",
     },
     {
       date: "2027-02-06",
-      title: "Arrival at Bhusawal",
-      route: "Bhusawal",
+      title: "Arrival at Burhanpur",
+      route: "Burhanpur",
       highlights: ["Arrive back with the mercy of the Dham"],
       stay: "",
       meals: "Breakfast",

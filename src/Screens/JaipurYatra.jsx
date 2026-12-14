@@ -1,16 +1,45 @@
 import React, { useEffect } from "react";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { YATRA_ID, formatDate, formatINR } from "../data/jaipurYatra";
+import { YATRA_ID, YATRA_PAYEE, formatDate, formatINR } from "../data/jaipurYatra";
 import { GALLERY, PHOTOS, photoFor, posterJpg, posterWebp } from "../data/jaipurYatraImages";
 import { API_URL, useYatraSession } from "../lib/yatraApi";
 import { Btn, C, useYatraConfig } from "../components/yatra/ui";
 import AuthForm from "../components/yatra/AuthForm";
 import BookingPanel from "../components/yatra/BookingPanel";
 import logo from "../assets/iskcon.png";
-import paymentQr from "../assets/iskcon-payment-qr.jpeg";
+import paymentQr from "../assets/jaipur-yatra/jy-payment-qr.jpg";
 
 // Promo video on the temple's YouTube channel: https://youtu.be/lYYjV15CVpM
 const YATRA_VIDEO_ID = "lYYjV15CVpM";
+
+// One train leg of the itinerary, drawn like a ticket stub.
+function TrainTicket({ train: t }) {
+  const nextDay = t.arriveDate && formatDate(t.arriveDate, { weekday: "short", day: "numeric", month: "short" });
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-[#C9A24B] bg-[#FBF4E6] px-4 py-3 text-sm">
+      <p className="font-semibold text-[#14463F]">
+        <span aria-hidden="true">🚆 </span>
+        {[t.name, t.number && `(${t.number})`].filter(Boolean).join(" ")}
+      </p>
+      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div>
+          <p className="font-serif text-xl text-[#4E1010] leading-none">{t.depart}</p>
+          <p className="text-stone-600 mt-1">{t.from}</p>
+        </div>
+        <span className="text-[#C9A24B]" aria-label="to">
+          ⟶
+        </span>
+        <div className="text-right">
+          <p className="font-serif text-xl text-[#4E1010] leading-none">{t.arrive}</p>
+          <p className="text-stone-600 mt-1">
+            {t.to}
+            {nextDay && <span className="block text-xs text-stone-500">{nextDay}</span>}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── Rajasthani decoration, drawn as small inline SVGs ──
 const svg = (body, w, h) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${body}</svg>`)}")`;
@@ -235,14 +264,6 @@ function JaipurYatra() {
               <a href={posterJpg} target="_blank" rel="noreferrer" className="block rounded-2xl p-1.5 shadow-2xl rotate-[1.5deg] hover:rotate-0 transition-transform" style={{ background: `linear-gradient(135deg, #F1DFA8, ${C.gold}, #9C7A2E)` }}>
                 <img src={posterWebp} alt={`${y.title} poster — ${dateRange}`} className="rounded-xl w-full" width="1279" height="1600" />
               </a>
-              <figcaption className="mt-5 flex justify-center gap-3 text-sm">
-                <a href={posterJpg} download="ISKCON-Bhusawal-Jaipur-Yatra-poster.jpg" className="rounded-full bg-white/15 hover:bg-white/25 px-4 py-2 font-semibold">
-                  ⬇ Download poster
-                </a>
-                <a href={shareLink} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] text-[#0B3B2C] hover:brightness-110 px-4 py-2 font-semibold">
-                  Share on WhatsApp
-                </a>
-              </figcaption>
             </figure>
           </div>
         </div>
@@ -390,6 +411,7 @@ function JaipurYatra() {
                           ))}
                         </ul>
                       )}
+                      {d.train?.from && <TrainTicket train={d.train} />}
                       {(d.stay || d.meals) && (
                         <p className="mt-3 pt-3 border-t border-[#F0E4C8] text-xs text-stone-500 flex flex-wrap gap-x-5 gap-y-1">
                           {d.stay && <span>🛏️ Stay: {d.stay}</span>}
@@ -481,9 +503,22 @@ function JaipurYatra() {
               <h3 className="text-2xl text-[#4E1010]" style={{ fontFamily: "'Yatra One', serif" }}>
                 Pay by UPI
               </h3>
-              <p className="text-xs text-stone-500 mt-1">{y.payeeName}</p>
-              <img src={paymentQr} alt={`UPI QR code for ${y.payeeName}`} className="w-56 mx-auto mt-4 rounded-lg border border-[#E9D9B6]" />
+              <img src={paymentQr} alt={`UPI QR code for ${YATRA_PAYEE.name}`} className="w-56 mx-auto mt-4 rounded-lg border border-[#E9D9B6]" />
               {y.upiId && <p className="mt-3 font-mono text-sm break-all">{y.upiId}</p>}
+              <div className="mt-4 text-sm">
+                <p className="text-xs uppercase tracking-wider text-stone-500">Pay to</p>
+                <p className="font-semibold text-[#4E1010] mt-0.5">{YATRA_PAYEE.name}</p>
+                <p className="mt-1">
+                  <a href={`tel:+91${YATRA_PAYEE.mobile}`} className="text-[#14463F] hover:underline">
+                    +91 {YATRA_PAYEE.mobile.slice(0, 5)} {YATRA_PAYEE.mobile.slice(5)}
+                  </a>
+                </p>
+                <p>
+                  <a href={`mailto:${YATRA_PAYEE.email}`} className="text-[#14463F] hover:underline break-all">
+                    {YATRA_PAYEE.email}
+                  </a>
+                </p>
+              </div>
               <p className="mt-5 pt-5 border-t border-dashed border-[#E9D9B6] text-sm text-stone-600">
                 Prefer cash? Choose <strong>“Cash to counsellor”</strong> in your booking and hand it to your counsellor.
               </p>

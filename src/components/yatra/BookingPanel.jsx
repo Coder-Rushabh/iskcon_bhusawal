@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { YATRA_ID, formatINR, priceFor } from "../../data/jaipurYatra";
+import { YATRA_ID, YATRA_PAYEE, formatINR, priceFor } from "../../data/jaipurYatra";
 import { fetchCounsellors } from "../../lib/yatraApi";
-import paymentQr from "../../assets/iskcon-payment-qr.jpeg";
+import paymentQr from "../../assets/jaipur-yatra/jy-payment-qr.jpg";
 import { Btn, ErrorText, Field, inputClass } from "./ui";
 import PeopleEditor, { emptyPerson } from "./PeopleEditor";
 
@@ -264,9 +264,12 @@ export default function BookingPanel({ config, session }) {
 
       {form.paymentMode === "upi" && (
         <div className="mt-5 grid sm:grid-cols-[160px_1fr] gap-5 items-center rounded-xl border border-[#E9D9B6] p-4">
-          <img src={paymentQr} alt="ISKCON Bhusawal UPI QR code" className="w-40 rounded-lg border border-[#E9D9B6]" />
+          <img src={paymentQr} alt={`UPI QR code for ${YATRA_PAYEE.name}`} className="w-40 rounded-lg border border-[#E9D9B6]" />
           <div>
             <p className="text-sm text-stone-700">
+              Pay to <strong>{YATRA_PAYEE.name}</strong> · +91 {YATRA_PAYEE.mobile} · {YATRA_PAYEE.email}
+            </p>
+            <p className="text-sm text-stone-700 mt-2">
               Scan with any UPI app and pay <strong>{formatINR(total)}</strong>. Then type the 12-digit UPI transaction
               ID (UTR) below so your counsellor can match it. You can also add it later.
             </p>

@@ -9,6 +9,16 @@ const withKey = (d) => ({ ...d, _k: ++nextKey }); // stable React key per day, s
 const stripKey = ({ _k, ...d }) => d;
 const emptyDay = () => withKey({ date: "", title: "", route: "", highlights: [], stay: "", meals: "" });
 
+const TRAIN_FIELDS = [
+  ["number", "Train no."],
+  ["name", "Train name"],
+  ["from", "From station"],
+  ["depart", "Departs", "time"],
+  ["to", "To station"],
+  ["arrive", "Arrives", "time"],
+  ["arriveDate", "Arrival date (if next day)", "date"],
+];
+
 function Card({ title, children, actions }) {
   return (
     <section className="bg-white rounded-2xl border border-[#E9D9B6] p-5 sm:p-6">
@@ -187,6 +197,19 @@ export default function ConfigEditor({ initial, call, onSaved }) {
                 <Field label="Meals">
                   <input className={inputClass} value={d.meals} onChange={(e) => setDay(i, "meals", e.target.value)} />
                 </Field>
+                <div className="sm:col-span-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-dashed border-[#E2CFA6] p-3">
+                  <p className="col-span-2 sm:col-span-4 text-sm font-semibold text-[#4E1010]">Train (optional — leave “From” empty if there&apos;s no train this day)</p>
+                  {TRAIN_FIELDS.map(([k, label, type]) => (
+                    <Field key={k} label={label}>
+                      <input
+                        type={type || "text"}
+                        className={inputClass}
+                        value={d.train?.[k] || ""}
+                        onChange={(e) => setDay(i, "train", { ...d.train, [k]: e.target.value })}
+                      />
+                    </Field>
+                  ))}
+                </div>
                 <div className="sm:col-span-4">
                   <LinesField
                     label="Darshan & activities"
