@@ -1,6 +1,51 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { yatraMeta } from './src/data/jaipurYatra.js'
+import { pageTitle } from './src/hooks/usePageMeta.js'
+
+// Link-preview bots (WhatsApp, Facebook, X) don't run JavaScript, so a route that needs its own
+// title / description / image gets a copy of index.html with those tags filled in.
+// vercel.json's cleanUrls serves dist/jaipur-yatra.html at /jaipur-yatra.
+const STATIC_META_PAGES = { 'jaipur-yatra.html': yatraMeta() }
+
+function staticMetaPages() {
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+  return {
+    name: 'static-meta-pages',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const index = bundle['index.html']?.source
+      if (!index) return
+      for (const [fileName, m] of Object.entries(STATIC_META_PAGES)) {
+        const title = esc(pageTitle(m.title, m.fullTitle))
+        const tags = {
+          'name="description"': m.description,
+          'property="og:type"': 'article',
+          'property="og:title"': pageTitle(m.title, m.fullTitle),
+          'property="og:description"': m.description,
+          'property="og:image"': m.image,
+          'property="og:url"': m.url,
+          'name="twitter:title"': pageTitle(m.title, m.fullTitle),
+          'name="twitter:description"': m.description,
+          'name="twitter:image"': m.image,
+        }
+        let html = index.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        for (const [attr, value] of Object.entries(tags)) {
+          const re = new RegExp(`(<meta ${attr} content=")[^"]*(")`)
+          if (!re.test(html)) throw new Error(`index.html has no <meta ${attr}> to fill in for ${fileName}`)
+          html = html.replace(re, `$1${esc(value)}$2`)
+        }
+        html = html.replace(
+          '</head>',
+          `  <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta property="og:image:alt" content="${esc(m.imageAlt)}" />\n    <link rel="canonical" href="${esc(m.url)}" />\n  </head>`
+        )
+        this.emitFile({ type: 'asset', fileName, source: html })
+      }
+    },
+  }
+}
 
 export default defineConfig({
   server: {
@@ -12,6 +57,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    staticMetaPages(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png'],

@@ -172,3 +172,22 @@ export function formatDate(iso, opts = { day: "numeric", month: "short" }) {
   const d = new Date(`${iso}T00:00:00+05:30`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", ...opts });
 }
+
+// Title, description and share image for /jaipur-yatra. Used by the page itself and by vite.config.js,
+// which writes them into a static jaipur-yatra.html so WhatsApp / Facebook link previews (which don't run JS) see them.
+export const SITE_URL = "https://iskcon-bhusawal.vercel.app";
+export function yatraMeta(y = DEFAULT_YATRA) {
+  const year = formatDate(y.startDate, { year: "numeric" });
+  const dates = `${formatDate(y.startDate)} – ${formatDate(y.endDate, { day: "numeric", month: "short", year: "numeric" })}`;
+  return {
+    // Complete title: the site name is already in it, so the usual " | ISKCON Bhusawal — …" suffix is skipped.
+    title: `${y.title} ${year} by ISKCON Bhusawal — Nathdwara, Jaipur, Karauli`,
+    fullTitle: true,
+    description: `${y.title} by ISKCON Bhusawal, ${dates}. Darshan of Shrinathji, Govind Dev Ji, Madan Mohan Ji and more. ${formatINR(
+      y.priceAdult
+    )} per person. Register online.`,
+    image: `${SITE_URL}/og/jaipur-yatra.jpg`,
+    imageAlt: `${y.title} poster — ${dates}`,
+    url: `${SITE_URL}/jaipur-yatra`,
+  };
+}

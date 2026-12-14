@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { YATRA_ID, YATRA_PAYEE, formatDate, formatINR } from "../data/jaipurYatra";
+import { YATRA_ID, YATRA_PAYEE, formatDate, formatINR, yatraMeta } from "../data/jaipurYatra";
 import { GALLERY, PHOTOS, photoFor, posterJpg, posterWebp } from "../data/jaipurYatraImages";
 import { API_URL, useYatraSession } from "../lib/yatraApi";
 import { Btn, C, useYatraConfig } from "../components/yatra/ui";
@@ -156,14 +156,7 @@ function JaipurYatra() {
   const session = useYatraSession();
   useYatraFont();
 
-  usePageMeta({
-    title: `${y.title} ${formatDate(y.startDate, { year: "numeric" })} — Chittorgarh, Nathdwara, Jaipur, Karauli`,
-    description: `${y.title} by ISKCON Bhusawal, ${formatDate(y.startDate)} – ${formatDate(y.endDate, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })}. Darshan of Shrinathji, Govind Dev Ji, Madan Mohan Ji and more. ${formatINR(y.priceAdult)} per person. Register online.`,
-  });
+  usePageMeta(yatraMeta(y));
 
   const dateRange = `${formatDate(y.startDate, { day: "numeric", month: "short" })} – ${formatDate(y.endDate, {
     day: "numeric",
