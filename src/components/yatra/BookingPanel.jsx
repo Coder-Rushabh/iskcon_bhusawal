@@ -4,8 +4,8 @@ import { YATRA_ID, formatINR, priceFor } from "../../data/jaipurYatra";
 import { fetchCounsellors } from "../../lib/yatraApi";
 import paymentQr from "../../assets/iskcon-payment-qr.jpeg";
 import { Btn, ErrorText, Field, inputClass } from "./ui";
+import PeopleEditor, { emptyPerson } from "./PeopleEditor";
 
-const emptyPerson = () => ({ name: "", age: "", gender: "" });
 
 export function upiLink(config, amount, mobile) {
   if (!config.upiId) return "";
@@ -75,8 +75,6 @@ export default function BookingPanel({ config, session }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking]);
 
-  const setPerson = (i, k) => (e) =>
-    setForm((f) => ({ ...f, people: f.people.map((p, j) => (j === i ? { ...p, [k]: e.target.value } : p)) }));
   const total = form ? form.people.reduce((s, p) => s + (p.age === "" ? 0 : priceFor(Number(p.age), config)), 0) : 0;
 
   const submit = async (e) => {
@@ -218,46 +216,8 @@ export default function BookingPanel({ config, session }) {
         child ({config.freeMaxAge + 1}–{config.childMaxAge} yrs), free for {config.freeMaxAge} yrs and under.
       </p>
 
-      <div className="mt-5 space-y-3">
-        {form.people.map((p, i) => (
-          <div key={i} className="grid grid-cols-12 gap-2 items-end rounded-xl bg-[#FBF4E6] p-3">
-            <Field label={i === 0 ? "Name" : `Person ${i + 1}`} className="col-span-12 sm:col-span-6">
-              <input className={inputClass} value={p.name} onChange={setPerson(i, "name")} />
-            </Field>
-            <Field label="Age" className="col-span-4 sm:col-span-2">
-              <input className={inputClass} type="number" min="0" max="110" inputMode="numeric" value={p.age} onChange={setPerson(i, "age")} />
-            </Field>
-            <Field label="Gender" className="col-span-5 sm:col-span-3">
-              <select className={inputClass} value={p.gender} onChange={setPerson(i, "gender")}>
-                <option value="">Select</option>
-                <option value="M">Male</option>
-                <option value="F">Female</option>
-              </select>
-            </Field>
-            <div className="col-span-3 sm:col-span-1 flex justify-end pb-1">
-              {form.people.length > 1 && (
-                <button
-                  type="button"
-                  aria-label={`Remove person ${i + 1}`}
-                  onClick={() => setForm((f) => ({ ...f, people: f.people.filter((_, j) => j !== i) }))}
-                  className="h-10 w-10 rounded-lg text-red-700 hover:bg-red-50 text-xl"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-        {form.people.length < 10 && (
-          <Btn
-            type="button"
-            variant="ghost"
-            onClick={() => setForm((f) => ({ ...f, people: [...f.people, emptyPerson()] }))}
-            className="text-sm"
-          >
-            + Add another person
-          </Btn>
-        )}
+      <div className="mt-5">
+        <PeopleEditor people={form.people} onChange={(people) => setForm((f) => ({ ...f, people }))} />
       </div>
 
       <div className="mt-5 grid sm:grid-cols-2 gap-4">

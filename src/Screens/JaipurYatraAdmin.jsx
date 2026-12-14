@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { YATRA_ID, formatINR } from "../data/jaipurYatra";
+import { YATRA_ID, formatINR, priceFor } from "../data/jaipurYatra";
 import { API_URL, useYatraSession } from "../lib/yatraApi";
 import { Btn, ErrorText, Field, inputClass, useYatraConfig } from "../components/yatra/ui";
 import AuthForm from "../components/yatra/AuthForm";
 import ConfigEditor from "../components/yatra/ConfigEditor";
+import PeopleEditor, { emptyPerson } from "../components/yatra/PeopleEditor";
 
 function confirmationText(b, title) {
   const first = b.user?.name?.split(" ")[0] || "devotee";
@@ -75,12 +76,169 @@ function VerifyDialog({ booking, title, onCancel, onDone, call }) {
   );
 }
 
-function Bookings({ data, reload, call, user, title }) {
+// Lets a counsellor register a devotee who has no account or is not logged in (e.g. someone who
+// paid cash at the temple). The booking is saved under the devotee's mobile number.
+function AddDevoteeDialog({ data, user, config, call, onCancel, onDone }) {
+  const counsellors = data.users.filter((u) => u.role === "counsellor");
+  const [form, setForm] = useState({
+    mobile: "",
+    name: "",
+    city: "Bhusawal",
+    people: [emptyPerson()],
+    counsellor: user.mobile,
+    paymentMode: "cash",
+    utr: "",
+    note: "",
+    paid: false,
+    amountReceived: "",
+    notify: true,
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+
+  const mobile = form.mobile.replace(/\D/g, "").slice(-10);
+  const account = data.users.find((u) => u.mobile === mobile);
+  const existing = data.bookings.find((b) => b.mobile === mobile);
+  const total = form.people.reduce((s, p) => s + (p.age === "" ? 0 : priceFor(Number(p.age), config)), 0);
+
+  // Name of the first traveller doubles as the contact name until it's edited.
+  const setPeople = (people) =>
+    setForm((f) => ({ ...f, people, name: f.name === (f.people[0]?.name || "") ? people[0]?.name || "" : f.name }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (existing) return setError(`${existing.user?.name || mobile} is already registered for this yatra.`);
+    setBusy(true);
+    setError("");
+    try {
+      const res = await call(`/admin/yatras/${YATRA_ID}/bookings`, {
+        method: "POST",
+        body: {
+          ...form,
+          name: account?.name || form.name,
+          city: account?.city || form.city,
+          people: form.people.map((p) => ({ ...p, age: Number(p.age) })),
+          amountReceived: form.paid && form.amountReceived !== "" ? Number(form.amountReceived) : undefined,
+        },
+      });
+      onDone(mobile, res);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-start sm:items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+      <form onSubmit={submit} noValidate className="bg-white rounded-2xl p-6 w-full max-w-2xl shadow-xl my-8">
+        <h3 className="font-serif text-2xl text-[#4E1010]">Add a devotee</h3>
+        <p className="text-sm text-stone-600 mt-1">
+          Register someone who hasn&apos;t booked online. If they sign up later with this mobile number, they&apos;ll see this booking.
+        </p>
+
+        <div className="mt-5 grid sm:grid-cols-3 gap-3">
+          <Field
+            label="Mobile number"
+            hint={
+              existing
+                ? "Already registered for this yatra."
+                : account
+                ? `Has an account: ${account.name}`
+                : mobile.length === 10
+                ? "No account — that's fine."
+                : ""
+            }
+          >
+            <input className={inputClass} inputMode="numeric" maxLength={13} value={form.mobile} onChange={set("mobile")} autoFocus />
+          </Field>
+          <Field label="Contact name">
+            <input className={inputClass} value={account ? account.name : form.name} onChange={set("name")} disabled={Boolean(account)} />
+          </Field>
+          <Field label="City">
+            <input className={inputClass} value={account ? account.city : form.city} onChange={set("city")} disabled={Boolean(account)} />
+          </Field>
+        </div>
+
+        <p className="mt-5 text-sm font-semibold text-[#4E1010]">Travellers</p>
+        <div className="mt-2">
+          <PeopleEditor people={form.people} onChange={setPeople} />
+        </div>
+
+        <div className="mt-4 grid sm:grid-cols-2 gap-3">
+          <Field label="Counsellor">
+            <select className={inputClass} value={form.counsellor} onChange={set("counsellor")}>
+              <option value="">None</option>
+              {counsellors.map((c) => (
+                <option key={c.mobile} value={c.mobile}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Payment">
+            <select className={inputClass} value={form.paymentMode} onChange={set("paymentMode")}>
+              <option value="cash">Cash</option>
+              <option value="upi">UPI</option>
+            </select>
+          </Field>
+          {form.paymentMode === "upi" && (
+            <Field label="UPI transaction ID / UTR (optional)">
+              <input className={inputClass} value={form.utr} onChange={set("utr")} />
+            </Field>
+          )}
+          <Field label="Note (optional)" className={form.paymentMode === "upi" ? "" : "sm:col-span-2"}>
+            <input className={inputClass} maxLength={300} value={form.note} onChange={set("note")} />
+          </Field>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-[#E9D9B6] p-4">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.paid} onChange={set("paid")} className="h-4 w-4 accent-emerald-700" />
+            Payment already received
+          </label>
+          {form.paid && (
+            <div className="mt-3 grid sm:grid-cols-2 gap-3 items-end">
+              <Field label="Amount received (₹)" hint={`Booking total is ${formatINR(total)}.`}>
+                <input type="number" min="0" className={inputClass} placeholder={String(total)} value={form.amountReceived} onChange={set("amountReceived")} />
+              </Field>
+              <label className="flex items-center gap-2 text-sm pb-6">
+                <input type="checkbox" checked={form.notify} onChange={set("notify")} className="h-4 w-4 accent-[#7A1E1E]" />
+                Send confirmation to {mobile.length === 10 ? mobile : "their mobile"}
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4">
+          <ErrorText>{error}</ErrorText>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p>
+            Total: <strong className="font-serif text-2xl text-[#4E1010]">{formatINR(total)}</strong>
+          </p>
+          <div className="flex gap-2">
+            <Btn type="button" variant="ghost" onClick={onCancel}>
+              Cancel
+            </Btn>
+            <Btn type="submit" disabled={busy || Boolean(existing)}>
+              {busy ? "Adding…" : "Add devotee"}
+            </Btn>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Bookings({ data, reload, call, user, config }) {
+  const { title } = config;
   const [filter, setFilter] = useState({ status: "all", mine: false, q: "" });
   const [verifying, setVerifying] = useState(null);
   const [flash, setFlash] = useState(null); // { mobile, notifications }
   const [busyMobile, setBusyMobile] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const counsellors = useMemo(() => new Map(data.users.filter((u) => u.role === "counsellor").map((u) => [u.mobile, u.name])), [data.users]);
   const counsellorName = (m) => (m ? counsellors.get(m) || m : "");
@@ -168,7 +326,10 @@ function Bookings({ data, reload, call, user, title }) {
           <input type="checkbox" checked={filter.mine} onChange={(e) => setFilter((f) => ({ ...f, mine: e.target.checked }))} className="h-4 w-4 accent-[#7A1E1E]" />
           Only my counselees
         </label>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Btn className="text-sm" onClick={() => setAdding(true)}>
+            + Add devotee
+          </Btn>
           <Btn variant="ghost" className="text-sm" onClick={reload}>
             Refresh
           </Btn>
@@ -212,6 +373,12 @@ function Bookings({ data, reload, call, user, title }) {
                       {b.people.map((p) => `${p.name} (${p.age}${p.gender})`).join(", ")}
                     </p>
                     {b.note && <p className="text-sm text-amber-800 mt-1">Note: {b.note}</p>}
+                    {b.addedBy && (
+                      <p className="text-xs text-stone-400 mt-1">
+                        Added by {b.addedBy.name}
+                        {b.user?.guest ? " · no account yet" : ""}
+                      </p>
+                    )}
                   </div>
 
                   <div className="text-sm min-w-[160px]">
@@ -245,6 +412,21 @@ function Bookings({ data, reload, call, user, title }) {
             );
           })}
         </div>
+      )}
+
+      {adding && (
+        <AddDevoteeDialog
+          data={data}
+          user={user}
+          config={config}
+          call={call}
+          onCancel={() => setAdding(false)}
+          onDone={async (mobile, res) => {
+            if (res.notifications) setFlash({ mobile, notifications: res.notifications });
+            setAdding(false);
+            await reload();
+          }}
+        />
       )}
 
       {verifying && (
@@ -400,7 +582,7 @@ function JaipurYatraAdmin() {
         ) : !data ? (
           !error && <p className="text-stone-500">Loading…</p>
         ) : tab === "bookings" ? (
-          <Bookings data={data} reload={reload} call={call} user={user} title={config.title} />
+          <Bookings data={data} reload={reload} call={call} user={user} config={config} />
         ) : (
           <Accounts data={data} reload={reload} call={call} user={user} />
         )}

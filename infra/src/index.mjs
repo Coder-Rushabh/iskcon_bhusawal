@@ -3,6 +3,7 @@
 // Table layout (pk / sk):
 //   USER#<mobile>  PROFILE        account: name, city, role (counselee|counsellor), password hash
 //   USER#<mobile>  BOOKING#<id>   that user's booking for yatra <id>: people, amount, payment, status
+//                                 (a counsellor can add one for a mobile with no PROFILE: it then carries contact: {name, city})
 //   YATRA#<id>     CONFIG         yatra details + itinerary, edited by counsellors
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
@@ -184,16 +185,9 @@ async function login(body) {
   return { token: issueToken(mobile), user: publicUser({ ...user, role }) };
 }
 
-// ── counselee booking ──
-async function saveBooking(user, id, body) {
-  const key = { pk: user.pk, sk: `BOOKING#${id}` };
-  const [existing, config] = await Promise.all([getItem(key.pk, key.sk), getConfig(id)]);
-  const pricing = { ...DEFAULT_PRICING, ...(config || {}) };
-  if (existing?.status === "verified") {
-    throw new HttpError(409, "Your payment is already verified. Please contact your counsellor to make changes.");
-  }
-  if (!existing && config?.registrationOpen === false) throw new HttpError(403, "Registrations for this yatra are closed.");
-
+// ── bookings ──
+// Builds a booking from the form fields shared by the counselee's own form and the counsellor's "Add devotee" form.
+async function buildBooking({ key, mobile, id, body, pricing, existing }) {
   const people = cleanPeople(body.people, pricing);
   const paymentMode = body.paymentMode === "cash" ? "cash" : "upi";
   const utr = paymentMode === "upi" ? String(body.utr || "").replace(/[^\w-]/g, "").slice(0, 30) : "";
@@ -204,10 +198,10 @@ async function saveBooking(user, id, body) {
     if (c?.role !== "counsellor") throw new HttpError(400, "Please choose a counsellor from the list.");
   }
   const now = new Date().toISOString();
-  const booking = {
+  return {
     ...key,
     yatraId: id,
-    mobile: user.mobile,
+    mobile,
     people,
     amount: people.reduce((s, p) => s + p.price, 0),
     paymentMode,
@@ -215,11 +209,60 @@ async function saveBooking(user, id, body) {
     counsellor,
     note: String(body.note || "").trim().slice(0, 300),
     status: "pending",
+    contact: existing?.contact,
+    addedBy: existing?.addedBy,
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   };
+}
+
+async function saveBooking(user, id, body) {
+  const key = { pk: user.pk, sk: `BOOKING#${id}` };
+  const [existing, config] = await Promise.all([getItem(key.pk, key.sk), getConfig(id)]);
+  const pricing = { ...DEFAULT_PRICING, ...(config || {}) };
+  if (existing?.status === "verified") {
+    throw new HttpError(409, "Your payment is already verified. Please contact your counsellor to make changes.");
+  }
+  if (!existing && config?.registrationOpen === false) throw new HttpError(403, "Registrations for this yatra are closed.");
+
+  const booking = await buildBooking({ key, mobile: user.mobile, id, body, pricing, existing });
   await db.send(new PutCommand({ TableName: TABLE, Item: booking }));
   return { booking };
+}
+
+// A counsellor registers a devotee who has no account (or has not logged in). The booking is
+// stored under the devotee's mobile, so if they sign up later with that number they see it.
+// Name and city live on the booking until the devotee has an account of their own.
+async function addBookingForDevotee(admin, id, body) {
+  const mobile = cleanMobile(body.mobile);
+  const key = { pk: `USER#${mobile}`, sk: `BOOKING#${id}` };
+  const [existing, profile, config] = await Promise.all([getItem(key.pk, key.sk), getUser(mobile), getConfig(id)]);
+  if (existing) {
+    const who = profile?.name || existing.contact?.name || mobile;
+    throw new HttpError(409, `${who} (${mobile}) is already registered for this yatra.`);
+  }
+  if (body.paid && body.amountReceived != null && !(Number(body.amountReceived) >= 0)) {
+    throw new HttpError(400, "Enter the amount received.");
+  }
+  const pricing = { ...DEFAULT_PRICING, ...(config || {}) };
+  const booking = await buildBooking({ key, mobile, id, body, pricing });
+  booking.contact = {
+    name: cleanText(body.name, "devotee name", { min: 2 }),
+    city: cleanText(body.city || "Bhusawal", "city", { max: 60 }),
+  };
+  booking.addedBy = { mobile: admin.mobile, name: admin.name };
+  try {
+    await db.send(new PutCommand({ TableName: TABLE, Item: booking, ConditionExpression: "attribute_not_exists(pk)" }));
+  } catch (err) {
+    if (err.name === "ConditionalCheckFailedException") throw new HttpError(409, `${mobile} is already registered for this yatra.`);
+    throw err;
+  }
+  const { pk, sk, ...saved } = booking;
+  if (body.paid) {
+    const res = await verifyBooking(admin, id, mobile, { verified: true, amountReceived: body.amountReceived, notify: body.notify });
+    return { booking: { ...saved, ...res }, notifications: res.notifications };
+  }
+  return { booking: saved };
 }
 
 // ── counsellor actions ──
@@ -231,7 +274,11 @@ async function listBookings(id) {
   const users = new Map(items.filter((i) => i.sk === "PROFILE").map((u) => [u.mobile, publicUser(u)]));
   const bookings = items
     .filter((i) => i.sk !== "PROFILE")
-    .map(({ pk, sk, ...b }) => ({ ...b, user: users.get(b.mobile) || null }))
+    .map(({ pk, sk, contact, ...b }) => ({
+      ...b,
+      // Devotees added by a counsellor have no account yet: show the name and city given then.
+      user: users.get(b.mobile) || (contact ? { ...contact, mobile: b.mobile, role: null, guest: true } : null),
+    }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { bookings, users: [...users.values()].sort((a, b) => a.name.localeCompare(b.name)) };
 }
@@ -262,7 +309,7 @@ async function verifyBooking(admin, id, mobile, body) {
       ? []
       : await sendConfirmation({
           mobile: booking.mobile,
-          name: user?.name?.split(" ")[0] || "devotee",
+          name: (user?.name || booking.contact?.name)?.split(" ")[0] || "devotee",
           yatra: config?.title || DEFAULT_PRICING.title,
           amount: amountReceived,
           persons: booking.people.length,
@@ -384,6 +431,9 @@ async function route(event) {
   if (is("GET", ["admin", "yatras", "*", "bookings"])) {
     await currentCounsellor(event);
     return listBookings(yatraId(seg[2]));
+  }
+  if (is("POST", ["admin", "yatras", "*", "bookings"])) {
+    return addBookingForDevotee(await currentCounsellor(event), yatraId(seg[2]), body);
   }
   if (is("POST", ["admin", "yatras", "*", "bookings", "*", "verify"])) {
     return verifyBooking(await currentCounsellor(event), yatraId(seg[2]), seg[4], body);

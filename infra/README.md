@@ -64,6 +64,7 @@ Register on a DLT portal (Jio, Airtel, Vodafone-Idea or BSNL), get a sender ID a
 | PUT | `/yatras/{id}` `{config}` | counsellor |
 | GET / PUT | `/yatras/{id}/booking` `{people[], paymentMode, utr, counsellor, note}` | logged in (locked once verified) |
 | GET | `/admin/yatras/{id}/bookings` | counsellor |
+| POST | `/admin/yatras/{id}/bookings` `{mobile, name, city, people, counsellor, paymentMode, utr, note, paid, amountReceived, notify}`: register a devotee who has no account or is not logged in | counsellor |
 | POST | `/admin/yatras/{id}/bookings/{mobile}/verify` `{verified, amountReceived, notify}` | counsellor |
 | POST | `/admin/users/{mobile}/role` `{role}` · `/admin/users/{mobile}/password` `{password}` | counsellor |
 
